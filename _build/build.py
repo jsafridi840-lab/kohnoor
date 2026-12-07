@@ -17,6 +17,11 @@ import hashlib
 ASSET_V = hashlib.md5((open(os.path.join(SRC,"assets","style.css")).read()+open(os.path.join(SRC,"assets","app.js")).read()).encode()).hexdigest()[:8]
 CONTACT = json.load(open(os.path.join(SRC, "contact.json"))) if os.path.exists(os.path.join(SRC, "contact.json")) else {}
 SIZES = json.load(open(os.path.join(SRC, "img_sizes.json")))
+def hrs_label(h):
+    """"18–20 by road" -> "18–20 h by road"; "5–6" -> "5–6 h"."""
+    m = re.match(r"^(\d+(?:\.\d+)?(?:–\d+(?:\.\d+)?)?)(.*)$", h or "")
+    return f"{m.group(1)} h{m.group(2)}" if m else h
+
 def _srcset(m):
     n, small = m.group(1), bool(m.group(2))
     ws = SIZES.get(n)
@@ -170,7 +175,7 @@ def card(p, dark=False, near_km=None):
     hid = ('<span class="badge hidden">Hidden</span>' if p["kind"] == "hidden" else "") + (f'<span class="badge">≈ {near_km:.0f} km away</span>' if near_km is not None else "")
     return f'''<a class="card" href="/places/{p["id"]}/" data-months="{p["months"]}"><div class="pic">{pic(p)}<div class="badges">{hid}</div></div>
 <div class="body"><span class="region">{e(REGIONS[p["region"]]["name"])}</span><h3>{e(p["name"])}</h3><p>{e(first_sentence(p["intro"]))}</p>
-<div class="meta"><span>{icon("mountain")}{fmt(p["alt"])} m</span><span>{icon("clock")}{e(p["hrs"])} h</span><span class="price" data-price="{p["id"]}"></span></div></div></a>'''
+<div class="meta"><span>{icon("mountain")}{fmt(p["alt"])} m</span><span>{icon("clock")}{e(hrs_label(p["hrs"]))}</span><span class="price" data-price="{p["id"]}"></span></div></div></a>'''
 
 def hero(img_html, kicker, title, ur="", lede="", crumbs="", extra="", short=False, credit=""):
     return f'''<section class="hero{' short' if short else ''}">{img_html}<div class="wrap in">{f'<div class="crumbs">{crumbs}</div>' if crumbs else ''}<span class="kicker">{kicker}</span><h1>{title}</h1>{f'<span class="ur" lang="ur">{ur}</span>' if ur else ''}{f'<p class="lede">{lede}</p>' if lede else ''}{extra}</div>{f'<span class="credit">{e(credit)}</span>' if credit else ''}</section>'''
@@ -306,8 +311,8 @@ def build_places():
             m = re.match(r"^(\d+(?:\.\d+)?)(?:–(\d+(?:\.\d+)?))?(.*)$", p["hrs"])
             if not m: return f'{p["hrs"]} h from Islamabad, {"+" if add > 0 else "−"}{abs(add)} h'
             fx = lambda v: f"{max(1, float(v) + add):g}"
-            return f'{fx(m.group(1))}{("–" + fx(m.group(2))) if m.group(2) else ""}{m.group(3)} h'
-        rows = [("Islamabad", p["km"], p["hrs"] + " h"), ("Peshawar", max(30, p["km"] + d["psh"]), hrs(d["pshH"])), ("Lahore", max(30, p["km"] + d["lhr"]), hrs(d["lhrH"]))]
+            return f'{fx(m.group(1))}{("–" + fx(m.group(2))) if m.group(2) else ""} h{m.group(3)}'
+        rows = [("Islamabad", p["km"], hrs_label(p["hrs"])), ("Peshawar", max(30, p["km"] + d["psh"]), hrs(d["pshH"])), ("Lahore", max(30, p["km"] + d["lhr"]), hrs(d["lhrH"]))]
         dist = "".join(f'<tr><td>{a}</td><td class="num">≈ {fmt(b)} km</td><td class="num">{e(c)}</td></tr>' for a, b, c in rows)
         fly = f'<p class="note">✈ {e(COSTS["flights"][p["fly"]])}</p>' if p.get("fly") and p["fly"] in COSTS["flights"] else ""
         near = nearest(p, 4)
@@ -319,7 +324,7 @@ def build_places():
         body += f'''<nav class="subnav" aria-label="On this page"><div class="wrap"><a href="#overview">Overview</a><a href="#todo">Things to do</a><a href="#history">History</a><a href="#getting-there">Getting there</a><a href="#costs">Costs</a><a href="#packing">What to pack</a><a href="#stay">Stay & eat</a><a href="#map">Map</a></div></nav>
 <div class="wrap"><div class="glance">
 <div>{icon("mountain")}<span><small>Altitude</small><b>≈ {fmt(p["alt"])} m</b></span></div>
-<div>{icon("clock")}<span><small>From Islamabad</small><b>{e(p["hrs"])} h</b></span></div>
+<div>{icon("clock")}<span><small>From Islamabad</small><b>{e(hrs_label(p["hrs"]))}</b></span></div>
 <div>{icon("wallet")}<span><small>Budget trip</small><b data-price="{p["id"]}">—</b></span></div>
 <div>{icon("signal")}<span><small>Mobile signal</small><b>{e(p["network"])}</b></span></div>
 </div>
@@ -713,11 +718,11 @@ def build_llms():
              f"- [Destinations]({SITE}/regions/): all {len(PLACES)} places in {len(REGIONS)} regions", f"- [When to go]({SITE}/when-to-go/): month-by-month calendar for every place",
              f"- [Interests]({SITE}/interests/): lakes, meadows, treks, history, family trips, snow, jeep adventures, hidden places", f"- [Itineraries]({SITE}/itineraries/): day-by-day routes", f"- [Trip cost planner]({SITE}/plan/)", f"- [Essentials]({SITE}/essentials/): emergency numbers, altitude sickness, permits, mobile networks", f"- [Urdu version]({SITE}/ur/)", "", "## Regions", ""]
     lines += [f"- [{REGIONS[k]['name']}]({SITE}/regions/{k}/): {REGIONS[k]['lede']}" for k in REGION_ORDER]
-    lines += ["", "## Places", ""] + [f"- [{p['name']}]({SITE}/places/{p['id']}/): {first_sentence(p['intro'])} Best season: {p['season']}. About {p['hrs']} h from Islamabad." for p in PLACES]
+    lines += ["", "## Places", ""] + [f"- [{p['name']}]({SITE}/places/{p['id']}/): {first_sentence(p['intro'])} Best season: {p['season']}. About {hrs_label(p['hrs'])} from Islamabad." for p in PLACES]
     open(os.path.join(OUT, "llms.txt"), "w").write("\n".join(lines) + "\n")
     full = ["# KohNoor — full guide text", ""]
     for p in PLACES:
-        full += [f"## {p['name']} ({REGIONS[p['region']]['name']})", f"URL: {SITE}/places/{p['id']}/", f"Altitude: about {p['alt']} m. From Islamabad: about {p['km']} km, {p['hrs']} h. Best season: {p['season']}. Vehicle: {p['vehicle']}. Mobile signal: {p['network']}.", "", p["intro"], "", "History: " + p["history"], "", "Things to do: " + "; ".join(p["todo"]) + ".", "", "Getting there: " + p["reach"], "", "Stay: " + p["stay"] + " Food: " + p["food"], "", "Tips: " + " ".join(p["tips"]), ""]
+        full += [f"## {p['name']} ({REGIONS[p['region']]['name']})", f"URL: {SITE}/places/{p['id']}/", f"Altitude: about {p['alt']} m. From Islamabad: about {p['km']} km, {hrs_label(p['hrs'])}. Best season: {p['season']}. Vehicle: {p['vehicle']}. Mobile signal: {p['network']}.", "", p["intro"], "", "History: " + p["history"], "", "Things to do: " + "; ".join(p["todo"]) + ".", "", "Getting there: " + p["reach"], "", "Stay: " + p["stay"] + " Food: " + p["food"], "", "Tips: " + " ".join(p["tips"]), ""]
     open(os.path.join(OUT, "llms-full.txt"), "w").write("\n".join(full))
 
 # ---------------- graphics: altitude infographic, maps ----------------

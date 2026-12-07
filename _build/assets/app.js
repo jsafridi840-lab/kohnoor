@@ -125,6 +125,12 @@ function renderPacks(box,p){
 
 /* weather */
 var WX={0:T("Clear"),1:T("Mostly clear"),2:T("Partly cloudy"),3:T("Cloudy"),45:T("Fog"),48:T("Fog"),51:T("Light drizzle"),53:T("Drizzle"),55:T("Drizzle"),61:T("Light rain"),63:T("Rain"),65:T("Heavy rain"),66:T("Freezing rain"),67:T("Freezing rain"),71:T("Light snow"),73:T("Snow"),75:T("Heavy snow"),77:T("Snow grains"),80:T("Showers"),81:T("Showers"),82:T("Heavy showers"),85:T("Snow showers"),86:T("Heavy snow showers"),95:T("Thunderstorm"),96:T("Thunderstorm, hail"),99:T("Thunderstorm, hail")};
+/* Sanity check: a forecast low more than 18 °C below that day's high, or 18 °C below the current
+   temperature, is a model artefact for valley towns (seen at Kalam); hide it instead of publishing it. */
+function wxSane(d){ var dd=d.daily, c=d.current&&d.current.temperature_2m, bad=false;
+  dd.temperature_2m_min=dd.temperature_2m_min.map(function(v,i){ var mx=dd.temperature_2m_max[i];
+    if(v==null||mx==null||mx-v>18||(c!=null&&v<c-18)){bad=true;return null;} return v; });
+  d.wxBad=bad; return d; }
 function wxChart(dd){
   var mx=dd.temperature_2m_max.slice(0,4), mn=dd.temperature_2m_min.slice(0,4), hi=Math.max.apply(null,mx)+2, lo=Math.min.apply(null,mn)-2, W=260,H=90;
   var X=function(i){return 20+i*(W-40)/3;}, Y=function(t){return 10+(hi-t)/(hi-lo||1)*(H-28);};
@@ -136,8 +142,8 @@ function wxChart(dd){
 }
 function loadWeather(box,p){
   var key="wx-"+p.id;
-  function draw(d,stale){ var c=d.current, dd=d.daily;
-    box.innerHTML='<h3>'+T("Weather now")+'</h3><div class="wx-now"><b>'+Math.round(c.temperature_2m)+'°C</b><span>'+esc(WX[c.weather_code]||"")+'</span></div><div class="wx-days">'+dd.time.slice(0,4).map(function(t,i){return '<div><b>'+new Date(t).toLocaleDateString(UR?"ur-PK":"en-GB",{weekday:"short"})+'</b><br>'+Math.round(dd.temperature_2m_max[i])+'° / '+Math.round(dd.temperature_2m_min[i])+'°<br>'+(dd.snowfall_sum[i]>0?T("Snow"):dd.precipitation_sum[i]>1?T("Rain"):T("Dry"))+'</div>';}).join("")+'</div>'+wxChart(dd)+'<p class="note">'+(UR?(stale?"آف لائن: آخری بار محفوظ "+new Date(d.saved).toLocaleString("ur-PK"):"لائیو · اپ ڈیٹ "+new Date().toLocaleTimeString("ur-PK",{hour:"2-digit",minute:"2-digit"}))+"۔ یہ قصبے کا موسم ہے؛ چوٹیاں زیادہ ٹھنڈی ہوتی ہیں۔</p>":(stale?"Offline: last saved "+new Date(d.saved).toLocaleString("en-GB"):"Live · updated "+new Date().toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"}))+'. For the town area; peaks are colder.</p>'); }
+  function draw(d,stale){ d=wxSane(d); var c=d.current, dd=d.daily;
+    box.innerHTML='<h3>'+T("Weather now")+'</h3><div class="wx-now"><b>'+Math.round(c.temperature_2m)+'°C</b><span>'+esc(WX[c.weather_code]||"")+'</span></div><div class="wx-days">'+dd.time.slice(0,4).map(function(t,i){return '<div><b>'+new Date(t).toLocaleDateString(UR?"ur-PK":"en-GB",{weekday:"short"})+'</b><br>'+Math.round(dd.temperature_2m_max[i])+'° / '+(dd.temperature_2m_min[i]==null?'–':Math.round(dd.temperature_2m_min[i])+'°')+'<br>'+(dd.snowfall_sum[i]>0?T("Snow"):dd.precipitation_sum[i]>1?T("Rain"):T("Dry"))+'</div>';}).join("")+'</div>'+(d.wxBad?'':wxChart(dd))+'<p class="note">'+(UR?(stale?"آف لائن: آخری بار محفوظ "+new Date(d.saved).toLocaleString("ur-PK"):"لائیو · اپ ڈیٹ "+new Date().toLocaleTimeString("ur-PK",{hour:"2-digit",minute:"2-digit"}))+"۔ یہ قصبے کا موسم ہے؛ چوٹیاں زیادہ ٹھنڈی ہوتی ہیں۔</p>":(stale?"Offline: last saved "+new Date(d.saved).toLocaleString("en-GB"):"Live · updated "+new Date().toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"}))+'. For the town area; peaks are colder.</p>'); }
   fetch("https://api.open-meteo.com/v1/forecast?latitude="+p.lat+"&longitude="+p.lon+"&elevation="+p.alt+"&current=temperature_2m,weather_code&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,snowfall_sum&timezone=Asia%2FKarachi&forecast_days=4")
     .then(function(r){if(!r.ok)throw 0;return r.json();})
     .then(function(d){d.saved=Date.now();store(key,d);draw(d,false);})
