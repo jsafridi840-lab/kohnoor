@@ -2,6 +2,8 @@
 """KohNoor static site builder. Reads data.json + content below, writes the site to ./out"""
 import sys, json, os, re, shutil, html, random, math
 from datetime import date
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from signup import og_type as OG_TYPE, signup_html as SIGNUP
 
 SRC = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(SRC, "out")
@@ -160,7 +162,7 @@ def page(path, title, desc, body, active="", over=False, og=None, body_attr="", 
     doc = f'''<!DOCTYPE html>
 <html lang="{lang}" dir="{'rtl' if lang == 'ur' else 'ltr'}"><head><meta charset="utf-8"><meta name="p:domain_verify" content="6ef7d37610002a038628dcf7f6d8d944"/><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="msvalidate.01" content="63E67156202205CA85D99A9BBF952FAC"><script src="/consent.js?v=1" data-privacy="/privacy/"></script><script async src="https://www.googletagmanager.com/gtm.js?id=GTM-WF2S4L3J"></script><script>window.dataLayer=window.dataLayer||[];function gtag(){{dataLayer.push(arguments);}}gtag('js',new Date());gtag("config","G-NRVEGP2VM7",{{allow_google_signals:false,allow_ad_personalization_signals:false}});</script><script async src="https://www.googletagmanager.com/gtag/js?id=G-NRVEGP2VM7"></script>
 <title>{e(full)}</title><meta name="description" content="{e(desc)}"><link rel="canonical" href="{SITE}{path}">{alts}
-<meta property="og:type" content="website"><meta property="og:site_name" content="KohNoor"><meta property="og:title" content="{e(full)}"><meta property="og:description" content="{e(desc)}"><meta property="og:url" content="{SITE}{path}"><meta property="og:image" content="{SITE}{og}">
+<meta property="og:type" content="{OG_TYPE(path)}"><meta property="og:site_name" content="KohNoor"><meta property="og:title" content="{e(full)}"><meta property="og:description" content="{e(desc)}"><meta property="og:url" content="{SITE}{path}"><meta property="og:image" content="{SITE}{og}">
 <meta name="twitter:card" content="summary_large_image"><meta name="theme-color" content="#0E2433">
 <link rel="manifest" href="/manifest.webmanifest"><link rel="icon" href="/assets/icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/assets/icon-180.png">
 <link rel="preload" href="/assets/fonts/bricolage-grotesque-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>
@@ -359,6 +361,7 @@ def build_places():
                   {"@type": "ListItem", "position": 2, "name": r["name"], "item": f"{SITE}/regions/{p['region']}/"},
                   {"@type": "ListItem", "position": 3, "name": p["name"], "item": f"{SITE}/places/{p['id']}/"}]}]
         desc = f'{p["name"]} travel guide: {first_sentence(p["intro"])} Best season, how to get there from Islamabad, Peshawar and Lahore, trip cost, live weather and what to pack.'
+        body += SIGNUP(p["id"], p["name"], "en")
         page(f'/places/{p["id"]}/', f'{p["name"]} travel guide', desc[:300], body, active="/regions/", over=True,
              og=ph["src"] if ph else None, body_attr=f' data-place="{p["id"]}"', jsonld=ld)
 
@@ -644,6 +647,7 @@ def build_urdu():
 <section class="block tight"><div class="wrap"><div class="sec-head"><div><span class="kicker">قریبی جگہیں</span><h2>{e(p["ur"])} کے قریب ترین مقامات</h2><p>سیدھا فاصلہ؛ پہاڑوں میں سڑک کا فاصلہ زیادہ ہوتا ہے۔</p></div></div><div class="grid g4">{"".join(card_ur(x, near_km=dk) for dk, x in near)}</div></div></section>'''
         ld = {"@context": "https://schema.org", "@type": "TouristAttraction", "name": p["ur"], "alternateName": p["name"], "description": u["intro"], "url": f"{SITE}/ur/places/{p['id']}/", "inLanguage": "ur",
               "image": SITE + (ph["src"] if ph else "/assets/og-default.jpg"), "geo": {"@type": "GeoCoordinates", "latitude": p["lat"], "longitude": p["lon"]}}
+        body += SIGNUP(p["id"], p["ur"], "ur")
         page(f'/ur/places/{p["id"]}/', f'{p["ur"]} سفری رہنما', f'{p["ur"]}: {urfirst(u["intro"])} بہترین موسم، اسلام آباد، پشاور اور لاہور سے راستہ، سفر کا خرچ، لائیو موسم اور سامان کی فہرست۔'[:300], body,
              active="/ur/regions/", over=True, og=ph["src"] if ph else None, body_attr=f' data-place="{p["id"]}"', jsonld=ld, lang="ur")
 

@@ -39,7 +39,7 @@ def build_legal(B):
 <li><b>OpenTopoMap and unpkg</b> serve the map tiles and map code on map pages.</li>
 </ul>
 <p>Each of these services may see your IP address when your browser loads something from them, under their own privacy policies.</p>
-<h2>How long we keep things</h2>
+{__import__('signup').PRIVACY_EN}<h2>How long we keep things</h2>
 <p>Analytics data is kept for up to 14 months. Approved reports and photos stay on the site while they are useful; rejected ones are deleted. Emails are kept as long as we need them to reply or manage a listing.</p>
 <h2>Your choices and rights</h2>
 <p>You can refuse analytics cookies, use the site without submitting anything, and ask us to show, correct or delete anything you sent us. Write to <a href="mailto:{mail}?subject=KohNoor%20privacy">{e(mail)}</a> and we will reply within 30 days.</p>
@@ -69,7 +69,7 @@ def build_legal(B):
 </ul>
 <h2>جن سروسز پر ہم انحصار کرتے ہیں</h2>
 <p>کلاؤڈ فلیئر (ہوسٹنگ اور رپورٹس)، گوگل (اینالیٹکس)، اوپن میٹیو (موسم، جگہ کے لیے نہ کہ آپ کے مقام کے لیے)، اوپن ٹوپو میپ اور unpkg (نقشے)۔</p>
-<h2>آپ کے حقوق</h2>
+{__import__('signup').PRIVACY_UR}<h2>آپ کے حقوق</h2>
 <p>آپ اینالیٹکس کوکیز سے انکار کر سکتے ہیں، اور ہم سے اپنی بھیجی گئی کوئی بھی چیز دکھانے، درست کرنے یا ہٹانے کا کہہ سکتے ہیں۔ <a href="mailto:{mail}?subject=KohNoor%20privacy">{e(mail)}</a> پر لکھیں، ہم 30 دن میں جواب دیں گے۔</p>
 <h2>تبدیلیاں</h2>
 <p>اگر ہم معلومات کے استعمال کا طریقہ بدلیں، مثلاً اشتہارات شامل کریں، تو یہ صفحہ اور اوپر کی تاریخ بدل دی جائے گی۔</p>
