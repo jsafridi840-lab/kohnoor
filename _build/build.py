@@ -286,6 +286,18 @@ def itin_card(x):
     return f'''<a class="card" href="/itineraries/{x["id"]}/"><div class="pic"><img src="/img/{x["photo"]}-s.jpg" alt="" loading="lazy"><div class="badges"><span class="badge">{x["days"]} days</span></div></div>
 <div class="body"><span class="region">{e(REGIONS[x["region"]]["name"])}</span><h3>{e(x["title"])}</h3><p>{e(x["intro"])}</p><div class="meta"><span>{icon("calendar")}{x["best"]}</span><span class="price">{x["budget"]}</span></div></div></a>'''
 
+def region_plan(k):
+    """Short trip plan near the top of a region page: searchers for a valley want days, season and cost first."""
+    x = next((t for t in ITINS if t["region"] == k), None)
+    if not x: return ""
+    days = "".join(f"<li><b>Day {n}: {e(t)}.</b> {e(d)}</li>" for n, (t, d, _) in enumerate(x["plan"], 1))
+    return f'''<section class="block tight" id="plan"><div class="wrap"><div class="card-box prose"><h2>{e(REGIONS[k]["name"])} trip plan: {x["days"]} days from {e(x["from"])}</h2><p><b>Budget:</b> {e(x["budget"].replace(" pp", " per person"))} by coach with simple hotels. <b>Best months:</b> {e(x["best"])}.</p><ol>{days}</ol><p><a href="/itineraries/{x["id"]}/">Full {x["days"]}-day itinerary with route map</a> · <a href="/plan/">Work out the cost for your group</a></p></div></div></section>'''
+
+def region_title(k):
+    x = next((t for t in ITINS if t["region"] == k), None)
+    n = REGIONS[k]["name"]
+    return f"{n} Travel Guide: {x['days']}-Day Plan & Cost" if x else f"{n} travel guide"
+
 def build_regions():
     cards = "".join(f'''<a class="card" href="/regions/{k}/"><div class="pic"><img src="/img/{REGION_PHOTO[k]}-s.jpg" alt="" loading="lazy"></div><div class="body"><h3>{e(REGIONS[k]["name"])}</h3><p>{e(REGIONS[k]["lede"])}</p><div class="meta"><span>{icon("pin")}{sum(1 for p in PLACES if p["region"] == k)} destinations</span></div></div></a>''' for k in REGION_ORDER)
     body = hero('<img src="/img/r-gb.jpg" alt="">', "Destinations", "Where to go in the north", "منزلیں", "Seven regions, from the hill stations near Islamabad to the Karakoram on the China border.", short=True)
@@ -296,13 +308,14 @@ def build_regions():
         r = REGIONS[k]; ps = [p for p in PLACES if p["region"] == k]; ps.sort(key=lambda p: p["kind"] != "famous")
         facts = "".join(f"<dt>{e(a)}</dt><dd>{e(b)}</dd>" for a, b in r["facts"].items())
         body = hero(f'<img src="/img/{REGION_PHOTO[k]}.jpg" alt="">', "Region", e(r["name"]), e(r["ur"]), e(r["lede"]), crumbs='<a href="/">Home</a> › <a href="/regions/">Destinations</a>', short=True, extra=f'<div class="hero-stamp">{stamp(k, size=110)}</div>')
+        body += region_plan(k)
         body += f'''<div class="wrap"><div class="layout"><div class="prose"><h2>About the region</h2>{"".join(f"<p>{e(t)}</p>" for t in r["about"])}<h2>A short history</h2>{"".join(f"<p>{e(t)}</p>" for t in r["history"])}</div>
 <aside><div class="card-box"><h3>Quick facts</h3><dl class="kv">{facts}</dl></div></aside></div></div>
 <section class="block tight"><div class="wrap"><div class="sec-head"><div><span class="kicker">Map</span><h2>{e(r["name"])} on the map</h2></div></div>{map_box(region=k)}</div></section>
 <section class="block tight"><div class="wrap"><div class="sec-head"><div><span class="kicker">{len(ps)} destinations</span><h2>Places in {e(r["name"])}</h2></div></div><div class="grid">{"".join(card(p) for p in ps)}</div></div></section>'''
         ld = {"@context": "https://schema.org", "@type": "TouristDestination", "name": r["name"], "description": r["lede"], "url": f"{SITE}/regions/{k}/",
               "includesAttraction": [{"@type": "TouristAttraction", "name": p["name"], "url": f"{SITE}/places/{p['id']}/"} for p in ps]}
-        page(f"/regions/{k}/", f"{r['name']} travel guide", r["lede"], body, active="/regions/", over=True, og=f"/img/{REGION_PHOTO[k]}.jpg", jsonld=ld)
+        page(f"/regions/{k}/", region_title(k), r["lede"], body, active="/regions/", over=True, og=f"/img/{REGION_PHOTO[k]}.jpg", jsonld=ld)
 
 def build_places():
     for p in PLACES:
