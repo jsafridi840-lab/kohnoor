@@ -43,3 +43,5 @@
   function init() { if (!saved && inEurope) open(); }
   if (d.readyState === 'loading') d.addEventListener('DOMContentLoaded', init); else init();
 })();
+/* First real use of a tool or form on the page: one anonymous event per visit, no typed content. */
+(function(){var sent=false;document.addEventListener('input',function(e){if(sent||!e.isTrusted)return;sent=true;try{window.gtag('event','tool_use',{page_path:location.pathname})}catch(x){}},true)})();
