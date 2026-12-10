@@ -5,6 +5,10 @@ from datetime import date
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from signup import og_type as OG_TYPE, signup_html as SIGNUP
 
+# PeakHeron bar: links KohNoor back to the PeakHeron tool hub (kept in sync with peakheron.com/assets/ph-bar.css)
+PH_BAR = '<!--ph:bar--><style>.phbar{box-sizing:border-box;display:flex;align-items:center;gap:14px;min-height:44px;padding:6px max(16px,calc((100% - 1180px)/2));background:#05070D;color:#C9D2DE;font:500 13.5px/1.3 system-ui,-apple-system,"Segoe UI",sans-serif;border-bottom:1px solid rgba(140,190,255,.14)}.phbar *{box-sizing:border-box}.phbar a{color:#C9D2DE!important;text-decoration:none!important;font-weight:500}.phbar a:hover{color:#C6F432!important}.phbar a:focus-visible{outline:2px solid #C6F432;outline-offset:2px;border-radius:4px}.phbar-brand{display:inline-flex;align-items:center;gap:8px;color:#fff!important;font-weight:750;letter-spacing:-.02em;font-size:15px;flex:none}.phbar-path{display:flex;align-items:center;gap:8px;min-width:0;overflow:hidden;white-space:nowrap}.phbar-path span{opacity:.45}.phbar-path b{color:#fff;font-weight:650;overflow:hidden;text-overflow:ellipsis}.phbar-all{margin-left:auto;flex:none;padding:5px 12px;border:1px solid rgba(140,190,255,.25);border-radius:999px}@media (max-width:620px){.phbar-path a,.phbar-path span{display:none}.phbar-path b{font-size:13px}}@media print{.phbar{display:none}}</style><div class="phbar" dir="ltr" role="navigation" aria-label="PeakHeron"><a class="phbar-brand" href="https://peakheron.com/"><svg width="22" height="22" viewBox="0 0 100 100" aria-hidden="true"><rect x="14" y="16" width="14" height="68" rx="4" fill="#fff"/><rect x="72" y="16" width="14" height="68" rx="4" fill="#fff"/><polyline points="28,62 50,36 72,62" fill="none" stroke="#C6F432" stroke-width="12" stroke-linejoin="round"/></svg><span>PeakHeron</span></a><span class="phbar-path"><a href="https://peakheron.com/products/">Tools</a><span aria-hidden="true">/</span><a href="https://peakheron.com/tools/urdu-and-travel/">Urdu &amp; travel</a><span aria-hidden="true">/</span><b>KohNoor</b></span><a class="phbar-all" href="https://peakheron.com/products/">All tools</a></div><script>document.addEventListener("DOMContentLoaded",function(){var h=document.querySelector(".site-head.over"),b=document.querySelector(".phbar");if(!h||!b)return;function f(){h.style.top=Math.max(0,b.offsetHeight-window.scrollY)+"px"}f();addEventListener("scroll",f,{passive:true});addEventListener("resize",f)})</script><!--/ph:bar-->'
+
+
 SRC = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(SRC, "out")
 SITE = "https://kohnoor.peakheron.com"
@@ -167,7 +171,7 @@ def page(path, title, desc, body, active="", over=False, og=None, body_attr="", 
 <link rel="manifest" href="/manifest.webmanifest"><link rel="icon" href="/assets/icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/assets/icon-180.png">
 <link rel="preload" href="/assets/fonts/bricolage-grotesque-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/assets/style.css?v={ASSET_V}">{ld}</head>
-<body{body_attr}>{header_ur(active, over, enp) if lang == "ur" else header(active, over, urp)}<main id="main">{body}</main>{footer_ur() if lang == "ur" else footer()}
+<body{body_attr}>{PH_BAR}{header_ur(active, over, enp) if lang == "ur" else header(active, over, urp)}<main id="main">{body}</main>{footer_ur() if lang == "ur" else footer()}
 <script src="/assets/data.js?v={ASSET_V}" defer></script><script src="/assets/app.js?v={ASSET_V}" defer></script></body></html>'''
     dest = os.path.join(OUT, path.strip("/"), "index.html") if path.endswith("/") else os.path.join(OUT, path.lstrip("/"))
     os.makedirs(os.path.dirname(dest), exist_ok=True)
@@ -335,7 +339,7 @@ def build_places():
         bbox = f'{p["lon"]-0.08:.3f}%2C{p["lat"]-0.05:.3f}%2C{p["lon"]+0.08:.3f}%2C{p["lat"]+0.05:.3f}'
         hidden_alert = '<div class="alert"><b>Less verified place.</b> Information is thinner than for famous spots. Go with a local guide and ask in the nearest town about the route.</div>' if p["kind"] == "hidden" else ""
         body = hero(pic(p, True), ("Hidden place · " if p["kind"] == "hidden" else "") + e(r["name"]), e(p["name"]), e(p["ur"]), e(p["intro"]),
-                    crumbs=f'<a href="/">Home</a> › <a href="/regions/{p["region"]}/">{e(r["name"])}</a>', credit=(ph or {}).get("credit", ""), extra=f'<button class="been big" data-been="{p["id"]}" type="button"></button>')
+                    crumbs=f'<a href="/">Home</a> › <a href="/regions/{p["region"]}/">{e(r["name"])}</a>', credit=(ph or {}).get("credit", ""), extra=f'<p class="fresh" style="margin:10px 0 0;font-size:13.5px;opacity:.9">2026 guide · trip cost rates as of {e(COSTS["updated"])} · live weather on this page</p><button class="been big" data-been="{p["id"]}" type="button"></button>')
         body += f'''<nav class="subnav" aria-label="On this page"><div class="wrap"><a href="#overview">Overview</a><a href="#todo">Things to do</a><a href="#history">History</a><a href="#getting-there">Getting there</a><a href="#costs">Costs</a><a href="#packing">What to pack</a><a href="#stay">Stay & eat</a><a href="#map">Map</a></div></nav>
 <div class="wrap"><div class="glance">
 <div>{icon("mountain")}<span><small>Altitude</small><b>≈ {fmt(p["alt"])} m</b></span></div>
@@ -627,7 +631,7 @@ def build_urdu():
         hidden_alert = '<div class="alert"><b>کم تصدیق شدہ جگہ۔</b> یہاں کی معلومات مشہور جگہوں سے کم ہیں۔ مقامی گائیڈ کے ساتھ جائیں اور قریبی قصبے میں راستے کا پوچھ لیں۔</div>' if p["kind"] == "hidden" else ""
         near = nearest(p, 4)
         body = hero(pic(p, True), ("چھپی جگہ · " if p["kind"] == "hidden" else "") + e(r["ur"]), e(p["ur"]), "", e(u["intro"]),
-                    crumbs=f'<a href="/ur/">ہوم</a> › <a href="/ur/regions/{p["region"]}/">{e(r["ur"])}</a>', credit=(ph or {}).get("credit", ""), extra=f'<button class="been big" data-been="{p["id"]}" type="button"></button>')
+                    crumbs=f'<a href="/ur/">ہوم</a> › <a href="/ur/regions/{p["region"]}/">{e(r["ur"])}</a>', credit=(ph or {}).get("credit", ""), extra=f'<p class="fresh" lang="ur" style="margin:10px 0 0;font-size:14px;opacity:.9">2026 گائیڈ · سفری اخراجات کی شرح {e(COSTS["updated"])} تک · اس صفحے پر لائیو موسم</p><button class="been big" data-been="{p["id"]}" type="button"></button>')
         body += f'''<nav class="subnav" aria-label="اس صفحے پر"><div class="wrap"><a href="#overview">تعارف</a><a href="#todo">کیا کریں</a><a href="#history">تاریخ</a><a href="#getting-there">کیسے پہنچیں</a><a href="#costs">خرچ</a><a href="#packing">کیا ساتھ لے جائیں</a><a href="#stay">رہائش اور کھانا</a><a href="#map">نقشہ</a></div></nav>
 <div class="wrap"><div class="glance">
 <div>{icon("mountain")}<span><small>بلندی</small><b>تقریباً {fmt(p["alt"])} میٹر</b></span></div>
