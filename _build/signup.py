@@ -21,7 +21,7 @@ SIGNUP_STYLE = ("<style>.kn-signup{background:#0E2433;color:#fff;padding:36px 0;
                 ".kn-signup p{margin:0 0 14px;color:#d8e1e8}"
                 ".kn-signup form{display:flex;gap:10px;flex-wrap:wrap}"
                 ".kn-signup input[type=email]{flex:1 1 240px;font:inherit;font-size:16px;padding:12px 14px;border-radius:12px;border:1px solid #2c4a5e;background:#fff;color:#0E2433}"
-                ".kn-signup .hp{position:absolute;left:-9999px;width:1px;height:1px;opacity:0}"
+                ".kn-signup .hp{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;clip-path:inset(50%);pointer-events:none}"
                 ".kn-signup .fine{font-size:13px;margin:10px 0 0;color:#a9bac6}.kn-signup .fine a{color:#F0B866}"
                 ".kn-signup .msg{margin:10px 0 0;font-weight:700;color:#F0B866}</style>")
 
