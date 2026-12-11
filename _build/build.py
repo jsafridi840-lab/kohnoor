@@ -4,6 +4,8 @@ import sys, json, os, re, shutil, html, random, math
 from datetime import date
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from signup import og_type as OG_TYPE, signup_html as SIGNUP
+import static_fill as SF
+import lastmod as LASTMOD
 
 # PeakHeron bar: links KohNoor back to the PeakHeron tool hub (kept in sync with peakheron.com/assets/ph-bar.css)
 PH_BAR = '<!--ph:bar--><style>.phbar{box-sizing:border-box;display:flex;align-items:center;gap:14px;min-height:44px;padding:6px max(16px,calc((100% - 1180px)/2));background:#05070D;color:#C9D2DE;font:500 13.5px/1.3 system-ui,-apple-system,"Segoe UI",sans-serif;border-bottom:1px solid rgba(140,190,255,.14)}.phbar *{box-sizing:border-box}.phbar a{color:#C9D2DE!important;text-decoration:none!important;font-weight:500}.phbar a:hover{color:#C6F432!important}.phbar a:focus-visible{outline:2px solid #C6F432;outline-offset:2px;border-radius:4px}.phbar-brand{display:inline-flex;align-items:center;gap:8px;color:#fff!important;font-weight:750;letter-spacing:-.02em;font-size:15px;flex:none}.phbar-path{display:flex;align-items:center;gap:8px;min-width:0;overflow:hidden;white-space:nowrap}.phbar-path span{opacity:.45}.phbar-path b{color:#fff;font-weight:650;overflow:hidden;text-overflow:ellipsis}.phbar-all{margin-left:auto;flex:none;padding:5px 12px;border:1px solid rgba(140,190,255,.25);border-radius:999px}@media (max-width:620px){.phbar-path a,.phbar-path span{display:none}.phbar-path b{font-size:13px}}@media print{.phbar{display:none}}</style><div class="phbar" dir="ltr" role="navigation" aria-label="PeakHeron"><a class="phbar-brand" href="https://peakheron.com/"><svg width="22" height="22" viewBox="0 0 100 100" aria-hidden="true"><rect x="14" y="16" width="14" height="68" rx="4" fill="#fff"/><rect x="72" y="16" width="14" height="68" rx="4" fill="#fff"/><polyline points="28,62 50,36 72,62" fill="none" stroke="#C6F432" stroke-width="12" stroke-linejoin="round"/></svg><span>PeakHeron</span></a><span class="phbar-path"><a href="https://peakheron.com/products/">Tools</a><span aria-hidden="true">/</span><a href="https://peakheron.com/tools/urdu-and-travel/">Urdu &amp; travel</a><span aria-hidden="true">/</span><b>KohNoor</b></span><a class="phbar-all" href="https://peakheron.com/products/">All tools</a></div><script>document.addEventListener("DOMContentLoaded",function(){var h=document.querySelector(".site-head.over"),b=document.querySelector(".phbar");if(!h||!b)return;function f(){h.style.top=Math.max(0,b.offsetHeight-window.scrollY)+"px"}f();addEventListener("scroll",f,{passive:true});addEventListener("resize",f)})</script><!--/ph:bar-->'
@@ -344,7 +346,7 @@ def build_places():
 <div class="wrap"><div class="glance">
 <div>{icon("mountain")}<span><small>Altitude</small><b>≈ {fmt(p["alt"])} m</b></span></div>
 <div>{icon("clock")}<span><small>From Islamabad</small><b>{e(hrs_label(p["hrs"]))}</b></span></div>
-<div>{icon("wallet")}<span><small>Budget trip</small><b data-price="{p["id"]}">—</b></span></div>
+<div>{icon("wallet")}<span><small>Budget trip</small><b data-price="{p["id"]}">{e(SF.price_text(p, COSTS))}</b></span></div>
 <div>{icon("signal")}<span><small>Mobile signal</small><b>{e(p["network"])}</b></span></div>
 </div>
 <div class="layout"><div class="prose">
@@ -356,12 +358,12 @@ def build_places():
 <h2 id="history">History</h2><p>{e(p["history"])}</p>
 <h2 id="getting-there">Getting there</h2><p>{e(p["reach"])}</p>{route_html(p)}
 <div class="table"><table><thead><tr><th>From</th><th style="text-align:right">Distance</th><th style="text-align:right">Drive time</th></tr></thead><tbody>{dist}</tbody></table></div>{fly}
-<h2 id="costs">Trip cost</h2><div class="card-box" id="calc"><p class="note">Loading the cost planner…</p></div>
-<h2 id="packing">What to pack</h2><div class="card-box" id="packs"></div>
+<h2 id="costs">Trip cost</h2><div class="card-box" id="calc">{SF.calc_html(p, COSTS)}</div>
+<h2 id="packing">What to pack</h2><div class="card-box" id="packs">{SF.packs_html(p)}</div>
 <h2 id="stay">Where to stay & eat</h2><p><b>Stay:</b> {e(p["stay"])}</p><p><b>Food:</b> {e(p["food"])}</p>
 <h2>Good to know</h2><ul>{"".join(f"<li>{e(t)}</li>" for t in p["tips"])}</ul>
 {"".join(['<h2>Trails here</h2><div class="trails one">' + "".join(trail_card(t) for t in EX.TRAILS if t["place"] == p["id"]) + '</div>']) if any(t["place"] == p["id"] for t in EX.TRAILS) else ""}
-<section class="reports" id="reports" data-place="{p["id"]}"><h2>Traveller reports</h2><div class="rp-sum"></div><div class="rp-road"></div><div class="rp-photos"></div><div class="rp-reviews"></div><div class="rp-form"></div></section>
+<section class="reports" id="reports" data-place="{p["id"]}"><h2>Traveller reports</h2><div class="rp-sum">{SF.reports_sum_html()}</div><div class="rp-road"></div><div class="rp-photos"></div><div class="rp-reviews"></div><div class="rp-form"></div></section>
 <h2 id="map">Map</h2><iframe class="map" loading="lazy" title="Map of {e(p["name"])}" src="https://www.openstreetmap.org/export/embed.html?bbox={bbox}&amp;layer=mapnik&amp;marker={p["lat"]}%2C{p["lon"]}"></iframe>
 <p class="note">Location is approximate. <a href="https://www.google.com/maps/search/?api=1&amp;query={p["lat"]},{p["lon"]}" rel="noopener">Open in Google Maps</a></p>
 </div>
@@ -636,7 +638,7 @@ def build_urdu():
 <div class="wrap"><div class="glance">
 <div>{icon("mountain")}<span><small>بلندی</small><b>تقریباً {fmt(p["alt"])} میٹر</b></span></div>
 <div>{icon("clock")}<span><small>اسلام آباد سے</small><b>{e(p["hrs"])} گھنٹے</b></span></div>
-<div>{icon("wallet")}<span><small>کم خرچ سفر</small><b data-price="{p["id"]}">—</b></span></div>
+<div>{icon("wallet")}<span><small>کم خرچ سفر</small><b data-price="{p["id"]}">{e(SF.price_text(p, COSTS, ur=True))}</b></span></div>
 <div>{icon("signal")}<span><small>موبائل سگنل</small><b>{e(u["network"])}</b></span></div>
 </div>
 <div class="layout"><div class="prose">
@@ -648,12 +650,12 @@ def build_urdu():
 <h2 id="history">تاریخ</h2><p>{e(u["history"])}</p>
 <h2 id="getting-there">کیسے پہنچیں</h2><p>{e(u["reach"])}</p>{route_html(p, "ur")}
 <div class="table"><table><thead><tr><th>کہاں سے</th><th>فاصلہ</th></tr></thead><tbody>{dist}</tbody></table></div>
-<h2 id="costs">سفر کا خرچ</h2><div class="card-box" id="calc"><p class="note">خرچ کا کیلکولیٹر لوڈ ہو رہا ہے…</p></div>
-<h2 id="packing">کیا ساتھ لے جائیں</h2><div class="card-box" id="packs"></div>
+<h2 id="costs">سفر کا خرچ</h2><div class="card-box" id="calc">{SF.calc_html(p, COSTS, ur=True)}</div>
+<h2 id="packing">کیا ساتھ لے جائیں</h2><div class="card-box" id="packs">{SF.packs_html(p, ur=True)}</div>
 <h2 id="stay">رہائش اور کھانا</h2><p><b>رہائش:</b> {e(u["stay"])}</p><p><b>کھانا:</b> {e(u["food"])}</p>
 <h2>اہم مشورے</h2><ul>{"".join(f"<li>{e(t)}</li>" for t in u["tips"])}</ul>
 {"".join(['<h2>یہاں کے ٹریلز</h2><div class="trails one">' + "".join(trail_card(t, "ur") for t in EX.TRAILS if t["place"] == p["id"]) + '</div>']) if any(t["place"] == p["id"] for t in EX.TRAILS) else ""}
-<section class="reports" id="reports" data-place="{p["id"]}"><h2>مسافروں کی رپورٹس</h2><div class="rp-sum"></div><div class="rp-road"></div><div class="rp-photos"></div><div class="rp-reviews"></div><div class="rp-form"></div></section>
+<section class="reports" id="reports" data-place="{p["id"]}"><h2>مسافروں کی رپورٹس</h2><div class="rp-sum">{SF.reports_sum_html(ur=True)}</div><div class="rp-road"></div><div class="rp-photos"></div><div class="rp-reviews"></div><div class="rp-form"></div></section>
 <h2 id="map">نقشہ</h2><iframe class="map" loading="lazy" title="{e(p["ur"])} کا نقشہ" src="https://www.openstreetmap.org/export/embed.html?bbox={bbox}&amp;layer=mapnik&amp;marker={p["lat"]}%2C{p["lon"]}"></iframe>
 <p class="note">مقام اندازاً ہے۔ <a href="https://www.google.com/maps/search/?api=1&amp;query={p["lat"]},{p["lon"]}" rel="noopener">گوگل میپس میں کھولیں</a></p>
 </div>
@@ -1049,14 +1051,20 @@ self.addEventListener('fetch',e=>{{
 }});
 """)
     urls = ["/", "/map/", "/trails/", "/wonders/", "/routes/", "/regions/", "/interests/", "/when-to-go/", "/gallery/", "/itineraries/", "/plan/", "/essentials/", "/about/", "/contact/", "/privacy/"] + [f"/interests/{t['slug']}/" for t in THEMES] + ["/list-your-business/", "/ur/"] + sorted("/ur" + u for u in UR_PATHS) + [f"/regions/{k}/" for k in REGION_ORDER] + [f"/places/{p['id']}/" for p in PLACES] + [f"/itineraries/{x['id']}/" for x in ITINS]
-    open(os.path.join(OUT, "sitemap.xml"), "w").write('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + "".join(f"  <url><loc>{SITE}{u}</loc><lastmod>{date.today()}</lastmod></url>\n" for u in urls) + "</urlset>\n")
+    global SITEMAP_URLS
+    SITEMAP_URLS = urls  # sitemap.xml is written by write_sitemap() once every page exists, so lastmod can follow real content changes
     open(os.path.join(OUT, "robots.txt"), "w").write(f"User-agent: *\nAllow: /\nDisallow: /admin/\nDisallow: /api/\nSitemap: {SITE}/sitemap.xml\n")
     open(os.path.join(OUT, "_headers"), "w").write("/assets/fonts/*\n  Cache-Control: public, max-age=31536000, immutable\n/img/*\n  Cache-Control: public, max-age=2592000\n/assets/*\n  Cache-Control: public, max-age=86400\n/sw.js\n  Cache-Control: no-cache\n")
     return len(urls)
+
+def write_sitemap():
+    """lastmod is the date a page's main content last changed (see lastmod.py), not the build date."""
+    open(os.path.join(OUT, "sitemap.xml"), "w").write('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + "".join(f"  <url><loc>{SITE}{u}</loc><lastmod>{d}</lastmod></url>\n" for u, d in LASTMOD.dates(OUT, SITEMAP_URLS)) + "</urlset>\n")
 
 if __name__ == "__main__":
     if os.path.exists(OUT): shutil.rmtree(OUT)
     os.makedirs(OUT)
     n = build_assets()
     build_home(); build_regions(); build_places(); build_itins(); build_plan(); build_essentials(); build_about(); build_interests(); build_when(); build_gallery(); build_urdu(); build_maps(); build_v7(); build_business(); build_llms(); cheat_sheets(); __import__('pins').build_pins(); __import__('pins').build_pins_b(); build_admin(); build_misc(); __import__("legal").build_legal(sys.modules[__name__])
+    write_sitemap()
     print("pages in sitemap:", n)
